@@ -4,13 +4,17 @@
 Links are copied with the format have the format:
 https://[github|gitlab].com/OWNER/REPO/blob/$REF/PATH/TO/FILE#L1-L10
 
+Links use the current branch's upstream remote, falling back to origin
+when detached, untracked, or tracking a local branch.
+
 COMMANDS                                               *vim-github-link-commands*
 
                                                        *:GetCommitLink*
 :GetCommitLink              $REF is the commit which most recently modified
                             the file (permalink). This is a good default.
                                                        *:GetCurrentBranchLink*
-:GetCurrentBranchLink       $REF is the name of the current branch.
+:GetCurrentBranchLink       $REF is the upstream branch name, or the current
+                            branch name when no remote branch is tracked.
                                                        *:GetCurrentCommitLink*
 :GetCurrentCommitLink       $REF is the most recent commit. The link will
                             404 if you haven't pushed to the remote.
