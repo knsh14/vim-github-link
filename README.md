@@ -11,8 +11,12 @@ Links have the format:
 The plugin defines the following functions which returns different `$REF` references:
 
 - `GetCommitLink`: commit which most recently modified the current file (permalink)
-- `GetCurrentBranchLink`: active branch name
+- `GetCurrentBranchLink`: tracked branch name, or the local branch name if untracked
 - `GetCurrentCommitLink`: most recent commit - URL will 404 if you haven't pushed it to the remote
+
+Links use the remote tracked by the current branch. For example, if
+`local-fix` tracks `fork/fix/docs`, `GetCurrentBranchLink` links to
+`fix/docs` on `fork`. Without a remote upstream, the commands use `origin`.
 
 # Usage
 In normal mode

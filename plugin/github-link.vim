@@ -2,11 +2,29 @@ command! -range GetCommitLink <line1>,<line2>call s:get_commit_link("file")
 command! -range GetCurrentBranchLink <line1>,<line2>call s:get_commit_link("branch")
 command! -range GetCurrentCommitLink <line1>,<line2>call s:get_commit_link("head")
 
+" Resolve the upstream without splitting on '/', which can occur in either name.
+function! s:link_target() abort
+    let l:head = get(systemlist('git symbolic-ref --quiet HEAD'), 0, '')
+    if v:shell_error || empty(l:head)
+        return ['origin', 'HEAD']
+    endif
+    let l:format = '%(upstream:remotename)%09%(upstream:remoteref)'
+    let l:ref = systemlist('git for-each-ref --format=' . shellescape(l:format) . ' -- ' . shellescape(l:head))
+    if !v:shell_error && !empty(l:ref)
+        let l:tracking = split(l:ref[0], "\t")
+        if len(l:tracking) == 2 && l:tracking[0] !=# '.' && l:tracking[1] =~# '^refs/heads/'
+            return [l:tracking[0], substitute(l:tracking[1], '^refs/heads/', '', '')]
+        endif
+    endif
+    return ['origin', substitute(l:head, '^refs/heads/', '', '')]
+endfunction
+
 function! s:get_commit_link(which_ref) range
     let s:currentdir = getcwd()
     lcd %:p:h
+    let [l:remote, l:branch] = s:link_target()
     if a:which_ref == "branch"
-      let s:ref = system("git rev-parse --abbrev-ref HEAD")
+      let s:ref = l:branch
     elseif a:which_ref == "head"
       let s:ref = system("git rev-parse HEAD")
     elseif a:which_ref == "file"
@@ -15,12 +33,12 @@ function! s:get_commit_link(which_ref) range
       echoerr "Unknown ref type '" . a:which_ref . "'"
       return
     endif
-    call s:execute_with_ref(s:ref, a:firstline, a:lastline)
+    call s:execute_with_ref(l:remote, s:ref, a:firstline, a:lastline)
     execute 'lcd ' . s:currentdir
 endfunction
 
-function! s:execute_with_ref(ref, startline, endline)
-    let s:remote = system("git ls-remote --get-url origin")
+function! s:execute_with_ref(remote, ref, startline, endline)
+    let s:remote = system('git remote get-url -- ' . shellescape(a:remote))
     if s:remote !~ '.*[github|gitlab].*'
         echoerr "Unknown remote host"
         return
